@@ -3,6 +3,7 @@ import { Api } from '@/service/api'
 import { ref, watch, computed, onMounted } from 'vue'
 import VueMarkdown from 'vue-markdown-render'
 import { useRouter } from 'vue-router'
+import { spaceHome } from '@/utils/space-sections'
 import CustomToast from '@/components/CustomToast.vue'
 
 import { useAuthStore } from '@/stores/auth'
@@ -56,6 +57,12 @@ const load = async () => {
   const response = await Api.learningSpaces.get(props.uid, locale.value)
   if (response.data) {
     space.value = response.data
+
+    // Community-only space: no content pages.
+    if (space.value.hideContent) {
+      router.replace(spaceHome(props.uid, space.value))
+      return
+    }
 
     if (!space.value.enrolled && authStore.isAuthenticated()) {
       canPay.value = true
@@ -574,8 +581,9 @@ const selectedLesson = computed(() => {
                         class="bookmark ms-auto clickable"
                         @click="addBookmark"
                         v-if="
-                          (!selectedLesson && !selectedUnit.bookmarked) ||
-                          (selectedLesson && !selectedLesson.bookmarked)
+                          !space.hideBookmarks &&
+                          ((!selectedLesson && !selectedUnit.bookmarked) ||
+                            (selectedLesson && !selectedLesson.bookmarked))
                         "
                       >
                         <svg
@@ -609,7 +617,8 @@ const selectedLesson = computed(() => {
                         class="bookmark ms-auto clickable"
                         @click="removeBookmark"
                         v-if="
-                          (!selectedLesson && selectedUnit.bookmarked) || selectedLesson?.bookmarked
+                          !space.hideBookmarks &&
+                          ((!selectedLesson && selectedUnit.bookmarked) || selectedLesson?.bookmarked)
                         "
                       >
                         <svg

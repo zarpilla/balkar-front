@@ -10,6 +10,7 @@ import BaseProgressBar from '@/components/BaseProgressBar.vue'
 import DraftBadge from '@/components/DraftBadge.vue'
 import { getApiBase } from '@/utils/config'
 import { useRouter } from 'vue-router'
+import { showProgress, spaceHome } from '@/utils/space-sections'
 
 const authStore = useAuthStore()
 
@@ -31,6 +32,10 @@ const load = async () => {
   const response = await Api.learningSpaces.get(props.uid, locale.value)
   if (response.data) {
     space.value = response.data
+  }
+  if (!showProgress(space.value)) {
+    router.replace(spaceHome(props.uid, space.value))
+    return
   }
   if (space.value.contentNotCompleted === 0) {
     // redirect to certificate page

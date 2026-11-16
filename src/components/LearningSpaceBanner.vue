@@ -10,17 +10,19 @@
         <div class="overlay"></div>
         <img :src="base + space.bannerIntro.url" class="w-100" />
         <h1 class="mt-3 mb-0">
-          <div class="free">{{ space.free ? $t('free-course') : $t('paid-course') }}</div>
+          <div class="free">{{ space.hideContent ? (space.free ? $t('free-community') : $t('paid-community')) : space.free ? $t('free-course') : $t('paid-course') }}</div>
           {{ space.name }}
 
           <div class="w-100 text-center mt-5" v-if="authenticated">
             <button class="btn btn-secondary mt-4 mb-4" @click="handleEnroll" v-if="!spaceNeedsPayment">
               {{
                 space.enrolled
-                  ? space.contentCompleted
+                  ? space.hideContent
+                    ? $t('go-to-community')
+                    : space.contentCompleted
                     ? $t('resume-course')
                     : $t('go-to-course')
-                  : $t('apuntar-se')
+                  : $t(space.hideContent ? 'join-community' : 'apuntar-se')
               }}
               <svg
                 width="24"
@@ -86,10 +88,12 @@
             
               {{
                 space.enrolled
-                  ? space.contentCompleted
+                  ? space.hideContent
+                    ? $t('go-to-community')
+                    : space.contentCompleted
                     ? $t('resume-course')
                     : $t('go-to-course')
-                  : $t('apuntar-se')
+                  : $t(space.hideContent ? 'join-community' : 'apuntar-se')
               }}
               <svg
                 width="24"
@@ -157,6 +161,7 @@ interface Space {
     url: string
   }
   enrolled: boolean
+  hideContent?: boolean
   free?: boolean
   name: string
   uid: string

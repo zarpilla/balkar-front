@@ -4,26 +4,27 @@
       <div class="row">
         <div class="col-12 col-lg-4">
           <BaseProgressBar
+            v-if="showProgress(space)"
             :completed="space.contentCompleted"
             :total="space.contentNotCompleted"
           >{{ $t('completed') }}</BaseProgressBar>
         </div>
         <div class="col-12 col-lg-8 content-menu">
           <div class="d-flex">
-            <RouterLink :to="`/space/${uid}`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'space' }">
+            <RouterLink :to="`/space/${uid}`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'space' }" v-if="showContent(space)">
               {{ $t('content') }}
             </RouterLink>
-            <RouterLink :to="`/space/${uid}/progress`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'progress' }">
+            <RouterLink :to="`/space/${uid}/progress`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'progress' }" v-if="showProgress(space)">
               {{ $t('progress') }}
             </RouterLink>
-            <RouterLink :to="`/space/${uid}/bookmarks`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'bookmarks' }">
+            <RouterLink :to="`/space/${uid}/bookmarks`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'bookmarks' }" v-if="showBookmarks(space)">
               {{ $t('bookmarks') }}
             </RouterLink>
             <!-- Spaces without a forum keep the other tabs -->
             <RouterLink :to="`/space/${uid}/forum`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'community' }" v-if="space.forum">
               {{ $t('community') }}
             </RouterLink>
-            <RouterLink :to="`/space/${uid}/certificate`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'certificate' }" v-if="space.certificate">
+            <RouterLink :to="`/space/${uid}/certificate`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'certificate' }" v-if="space.certificate && showContent(space)">
               {{ $t('certificate') }}
             </RouterLink>
             <RouterLink :to="`/space/${uid}/admin`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'admin' }" v-if="space.manager">
@@ -39,6 +40,7 @@
 <script setup lang="ts">
 import { defineProps } from 'vue'
 import BaseProgressBar from './BaseProgressBar.vue'
+import { showBookmarks, showContent, showProgress } from '@/utils/space-sections'
 
 interface Space {
   enrolled: boolean
@@ -48,6 +50,9 @@ interface Space {
   manager?: boolean
   certificate?: { id: number } | null
   certificateProduct?: { id: number } | null
+  hideContent?: boolean
+  hideProgress?: boolean
+  hideBookmarks?: boolean
 }
 
 interface Props {

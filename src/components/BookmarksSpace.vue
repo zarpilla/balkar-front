@@ -10,7 +10,8 @@ import LearningSpaceHeader from '@/components/LearningSpaceHeader.vue'
 import LearningSpaceBanner from '@/components/LearningSpaceBanner.vue'
 import LearningSpaceTheme from '@/components/LearningSpaceTheme.vue'
 import { getApiBase } from '@/utils/config'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { showBookmarks, spaceHome } from '@/utils/space-sections'
 
 const authStore = useAuthStore()
 
@@ -26,10 +27,15 @@ const locale = useI18n().locale
 
 const loaded = ref(false)
 const space = ref<any>(null)
+const router = useRouter()
 const load = async () => {
   const response = await Api.learningSpaces.get(props.uid, locale.value)
   if (response.data) {
     space.value = response.data
+  }
+  if (!showBookmarks(space.value)) {
+    router.replace(spaceHome(props.uid, space.value))
+    return
   }
   loaded.value = true
   emit('loaded', space.value)

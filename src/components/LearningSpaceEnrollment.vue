@@ -59,10 +59,12 @@
               <button class="btn btn-secondary mt-4 mb-4" @click="handleEnroll">
                 {{
                   space.enrolled
-                  ? space.contentCompleted
+                  ? space.hideContent
+                      ? $t('go-to-community')
+                      : space.contentCompleted
                     ? $t('resume-course')
                     : $t('go-to-course')
-                  : $t('apuntar-se')
+                  : $t(space.hideContent ? 'join-community' : 'apuntar-se')
                 }}
                 <svg
                   width="24"
@@ -134,7 +136,7 @@
             <div class="row mt-5 mb-3" v-if="spaceNeedsPayment">
               <div class="col-lg-6 zoffset-lg-3" id="register-form">
                 <RegisterForm
-                  button-text="apuntar-se"
+                  :button-text="space.hideContent ? 'join-community' : 'apuntar-se'"
                   :enroll="uid"
                   :disabled="spaceNeedsPayment"
                   @email-valid="handleEmailValid"
@@ -149,10 +151,12 @@
               <router-link :to="`/register`" class="btn btn-secondary mt-4 mb-4">
                 {{
                   space.enrolled
-                  ? space.contentCompleted
+                  ? space.hideContent
+                      ? $t('go-to-community')
+                      : space.contentCompleted
                     ? $t('resume-course')
                     : $t('go-to-course')
-                  : $t('apuntar-se')
+                  : $t(space.hideContent ? 'join-community' : 'apuntar-se')
                 }}
                 <svg
                   width="24"
@@ -218,6 +222,7 @@ import SpaceContent from '@/components/SpaceContent.vue'
 
 interface Space {
   enrolled: boolean
+  hideContent?: boolean
   publicDescription?: string
   product?: any
   contentCompleted?: number
