@@ -211,6 +211,37 @@ cite,
   border-color: var(--theme-primary, #{$theme-primary}) !important; 
 }
 
+/* Bootstrap outline buttons (course Admin tab, certificate page): .btn above fills every button
+   with the theme's primary colour, which made black text unreadable on dark themes (Balkar). */
+.btn.btn-outline-primary,
+.btn.btn-outline-secondary {
+  background: transparent;
+  color: $neutral-black;
+  border: 1px solid var(--theme-primary, #{$theme-primary});
+  transition: all 0.3s ease;
+
+  &:hover,
+  &:focus-visible,
+  &:active {
+    background: var(--theme-accent-blue, #{$theme-accent-blue});
+    border-color: var(--theme-accent-blue, #{$theme-accent-blue});
+    color: $neutral-white;
+  }
+}
+
+.btn.btn-outline-danger {
+  background: transparent;
+  color: #b02a37;
+  border: 1px solid #b02a37;
+
+  &:hover,
+  &:focus-visible,
+  &:active {
+    background: #b02a37;
+    color: $neutral-white;
+  }
+}
+
 .btn.btn-white {
   border: 2px solid $neutral-white;
   border-radius: 25px;
