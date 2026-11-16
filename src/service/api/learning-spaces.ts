@@ -20,4 +20,6 @@ export const learningSpaces = {
     service({ requiresAuth: true }).post(`${resource}/admin/${uid}/announcements`, { data: payload }),
   cancelAdminAnnouncement: (uid: string, id: number | string) =>
     service({ requiresAuth: true }).delete(`${resource}/admin/${uid}/announcements/${id}`),
+  adminEnroll: (uid: string, emails: string) =>
+    service({ requiresAuth: true }).post(`${resource}/admin/${uid}/enroll`, { data: { emails } }),
 }

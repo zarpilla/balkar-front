@@ -12,6 +12,7 @@ import { getApiBase } from '@/utils/config'
 import AdminQuizzes from '@/components/admin/AdminQuizzes.vue'
 import AdminSubmissions from '@/components/admin/AdminSubmissions.vue'
 import AdminAnnouncements from '@/components/admin/AdminAnnouncements.vue'
+import AdminEnroll from '@/components/admin/AdminEnroll.vue'
 
 const authStore = useAuthStore()
 
@@ -50,11 +51,11 @@ load()
 
 const base = getApiBase()
 
-type AdminView = 'progress' | 'quizzes' | 'submissions' | 'announcements'
+type AdminView = 'progress' | 'quizzes' | 'submissions' | 'announcements' | 'enroll'
 // Announcements are emails: hidden while the site has notification emails switched off
 const adminViews: AdminView[] = siteConfig.notificationsEnabled
-  ? ['progress', 'quizzes', 'submissions', 'announcements']
-  : ['progress', 'quizzes', 'submissions']
+  ? ['progress', 'quizzes', 'submissions', 'announcements', 'enroll']
+  : ['progress', 'quizzes', 'submissions', 'enroll']
 const initialView = (window.location.hash || '').replace('#', '') as AdminView
 const activeView = ref<AdminView>(adminViews.includes(initialView) ? initialView : 'progress')
 const setView = (view: AdminView) => {
@@ -168,6 +169,7 @@ const closeContentDetailsModal = () => {
             <AdminQuizzes v-if="activeView === 'quizzes'" :uid="uid" />
             <AdminSubmissions v-else-if="activeView === 'submissions'" :uid="uid" />
             <AdminAnnouncements v-else-if="activeView === 'announcements'" :uid="uid" />
+            <AdminEnroll v-else-if="activeView === 'enroll'" :uid="uid" />
 
             <template v-else>
             <!-- Users Progress Section -->
