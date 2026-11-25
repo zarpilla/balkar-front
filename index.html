@@ -4,7 +4,11 @@
     <meta charset="UTF-8">
     <link rel="icon" href="/favicon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Urban Resilience Research Network</title>
+    <!-- In the Docker image nginx replaces these with /api/site-head (site
+         name and link-preview tags from the Strapi admin); if the backend
+         doesn't answer it keeps the default title. -->
+    <!--# block name="default_head" --><title>Urban Resilience Research Network</title><!--# endblock -->
+    <!--# include virtual="/__site-head" stub="default_head" -->
   </head>
   <body>
     <div id="app"></div>

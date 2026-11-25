@@ -1,0 +1,44 @@
+# Rendered by docker-entrypoint.sh (envsubst ${SITE_HEAD_URL} ${RESOLVER}).
+proxy_cache_path /var/cache/nginx/site-head levels=1 keys_zone=site_head:1m max_size=1m inactive=10m;
+
+server {
+    listen 80;
+    server_name localhost;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # index.html includes /__site-head (title and Open Graph tags from the
+    # Strapi admin) so link previews (WhatsApp, Slack…) show the site name.
+    ssi on;
+    ssi_silent_errors on;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location = /__site-head {
+        internal;
+        # Through a variable, so nginx resolves the host on each request and
+        # still starts when the backend is unreachable.
+        resolver ${RESOLVER} valid=300s ipv6=off;
+        set $site_head_url "${SITE_HEAD_URL}";
+        proxy_pass $site_head_url;
+        proxy_ssl_server_name on;
+        proxy_set_header Accept-Encoding "";
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 3s;
+        # Changes in the admin show up after at most 5 minutes.
+        proxy_cache site_head;
+        proxy_cache_valid 200 5m;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+        # Any error (e.g. a backend without /api/site-head) gives an empty
+        # body, so index.html falls back to its default <title>.
+        proxy_intercept_errors on;
+        error_page 400 401 403 404 405 500 502 503 504 = /__site-head-empty;
+    }
+
+    location = /__site-head-empty {
+        internal;
+        return 204;
+    }
+}

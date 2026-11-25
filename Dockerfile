@@ -26,19 +26,9 @@ RUN apk add --no-cache gettext
 # Copy built application from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy custom nginx configuration (optional)
-# COPY nginx.conf /etc/nginx/nginx.conf
-
-# Create a basic nginx configuration for Vue Router
-RUN echo 'server { \
-    listen 80; \
-    server_name localhost; \
-    root /usr/share/nginx/html; \
-    index index.html; \
-    location / { \
-        try_files $uri $uri/ /index.html; \
-    } \
-}' > /etc/nginx/conf.d/default.conf
+# nginx configuration (Vue Router fallback + site <head> from the backend),
+# rendered by docker-entrypoint.sh
+COPY nginx.conf.template /etc/nginx/templates-balkar/default.conf.template
 
 # Create startup script for environment variable injection
 COPY docker-entrypoint.sh /docker-entrypoint.sh
