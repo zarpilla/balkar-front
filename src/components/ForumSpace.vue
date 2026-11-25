@@ -393,6 +393,31 @@ const createPrivateChannel = async (userId: number) => {
   }
 }
 
+// --- New channels created by learners (course option learnersCreateChannels) ---
+const newChannelOpen = ref(false)
+const newChannelName = ref('')
+const newChannelError = ref('')
+const newChannelSaving = ref(false)
+
+const createChannel = async () => {
+  const name = newChannelName.value.trim()
+  if (!name || newChannelSaving.value) return
+  newChannelSaving.value = true
+  newChannelError.value = ''
+  try {
+    const { data } = await Api.channels.create(props.uid, name)
+    newChannelOpen.value = false
+    newChannelName.value = ''
+    // The route watcher reloads the forum, now with the new channel
+    router.push(`/space/${props.uid}/forum/channel/${data.data.uid}`)
+  } catch (error: any) {
+    newChannelError.value =
+      error?.response?.status === 409 ? 'channel-exists' : 'channel-create-error'
+  } finally {
+    newChannelSaving.value = false
+  }
+}
+
 const showConfig = () => {
   channelConfig.value = forum.value.channels.find(
     (channel: any) => channel.uid.toString() === channelId.value
@@ -572,6 +597,43 @@ const loadAfterEdit = async (message: any) => {
                   />
                 </svg>
               </RouterLink>
+            </div>
+            <div v-if="forum.canCreateChannels" class="mb-4">
+              <button
+                v-if="!newChannelOpen"
+                type="button"
+                class="btn btn-outline-primary btn-sm"
+                @click="newChannelOpen = true"
+              >
+                + {{ $t('new-channel') }}
+              </button>
+              <form v-else @submit.prevent="createChannel">
+                <label for="new-channel-name" class="form-label">{{ $t('new-channel-name') }}</label>
+                <input
+                  id="new-channel-name"
+                  v-model="newChannelName"
+                  type="text"
+                  class="form-control mb-2"
+                  maxlength="80"
+                  required
+                  autofocus
+                />
+                <div v-if="newChannelError" class="text-danger small mb-2">{{ $t(newChannelError) }}</div>
+                <button
+                  type="submit"
+                  class="btn btn-primary btn-sm me-2"
+                  :disabled="!newChannelName.trim() || newChannelSaving"
+                >
+                  {{ $t('create-channel') }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm"
+                  @click="newChannelOpen = false; newChannelName = ''; newChannelError = ''"
+                >
+                  {{ $t('cancel') }}
+                </button>
+              </form>
             </div>
             <h2 v-if="privateChannels.length" class="mb-3">{{ $t('private-channels') }}</h2>
             <div v-for="channel in privateChannels" :key="channel.uid">
