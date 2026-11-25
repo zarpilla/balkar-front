@@ -7,6 +7,7 @@ import Profile from '@/components/account/Profile.vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import { getApiBase } from '@/utils/config'
+import ComingSoonBadge from '@/components/ComingSoonBadge.vue'
 
 const props = defineProps<{
   state: string
@@ -26,8 +27,13 @@ const load = async () => {
 
 load()
 
+// Open courses first, then the ones coming soon
 const otherSpaces = computed(() => {
-  return spaces.value.filter((space: any) => space.enrolled === false)
+  const others = spaces.value.filter((space: any) => space.enrolled === false)
+  return [
+    ...others.filter((space: any) => !space.comingSoon),
+    ...others.filter((space: any) => space.comingSoon)
+  ]
 })
 
 const base = getApiBase()
@@ -48,7 +54,10 @@ const base = getApiBase()
             <div class="name zms-3">{{ space.name }}</div>
             <div class="name-more zms-3">{{ space.nameMore }}</div>
           </RouterLink>
-          <div class="btn btn-secondary mt-4">
+          <div v-if="space.comingSoon" class="d-flex justify-content-center mt-4">
+            <ComingSoonBadge :date="space.comingSoonDate" />
+          </div>
+          <div v-else class="btn btn-secondary mt-4">
             <RouterLink :to="`/space/${space.uid}/about`" class="text-dark text-capitalize">
               {{ $t('enroll') }}
             </RouterLink>

@@ -34,10 +34,16 @@
               {{ $t('payment-error') }}
             </div>
 
+            <div v-if="space.comingSoon && !space.enrolled" class="text-center mt-4 mb-4">
+              <div class="d-flex justify-content-center">
+                <ComingSoonBadge :date="space.comingSoonDate" />
+              </div>
+              <p class="mb-0">{{ $t('coming-soon-enroll-closed') }}</p>
+            </div>
             <button
               class="btn btn-primary mt-4 mb-4"
               @click="handlePay"
-              v-if="spaceNeedsPayment"
+              v-else-if="spaceNeedsPayment"
               :disabled="!canPay"
             >
               {{ $t('pay') }}
@@ -133,7 +139,13 @@
               {{ $t('payment-error') }}
             </div>
 
-            <div class="row mt-5 mb-3" v-if="spaceNeedsPayment">
+            <div v-if="space.comingSoon && !space.enrolled" class="text-center mt-4 mb-4">
+              <div class="d-flex justify-content-center">
+                <ComingSoonBadge :date="space.comingSoonDate" />
+              </div>
+              <p class="mb-0">{{ $t('coming-soon-enroll-closed') }}</p>
+            </div>
+            <div class="row mt-5 mb-3" v-else-if="spaceNeedsPayment">
               <div class="col-lg-6 zoffset-lg-3" id="register-form">
                 <RegisterForm
                   :button-text="space.hideContent ? 'join-community' : 'apuntar-se'"
@@ -219,9 +231,12 @@ import { defineProps, defineEmits } from 'vue'
 import VueMarkdown from 'vue-markdown-render'
 import RegisterForm from '@/components/RegisterForm.vue'
 import SpaceContent from '@/components/SpaceContent.vue'
+import ComingSoonBadge from '@/components/ComingSoonBadge.vue'
 
 interface Space {
   enrolled: boolean
+  comingSoon?: boolean
+  comingSoonDate?: string | null
   hideContent?: boolean
   publicDescription?: string
   product?: any

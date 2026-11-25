@@ -155,6 +155,7 @@ const spaceNeedsPayment = computed(() => {
     space.value &&
     space.value.product !== null &&
     !space.value.enrolled &&
+    !space.value.comingSoon &&
     !paymentIsSuccessfully.value
   )
 })

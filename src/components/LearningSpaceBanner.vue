@@ -13,7 +13,11 @@
           <div class="free">{{ space.hideContent ? (space.free ? $t('free-community') : $t('paid-community')) : space.free ? $t('free-course') : $t('paid-course') }}</div>
           {{ space.name }}
 
-          <div class="w-100 text-center mt-5" v-if="authenticated">
+          <!-- Course announced but not open yet: no enroll or pay button -->
+          <div class="w-100 d-flex justify-content-center mt-5" v-if="space.comingSoon && !space.enrolled">
+            <ComingSoonBadge :date="space.comingSoonDate" />
+          </div>
+          <div class="w-100 text-center mt-5" v-else-if="authenticated">
             <button class="btn btn-secondary mt-4 mb-4" @click="handleEnroll" v-if="!spaceNeedsPayment">
               {{
                 space.enrolled
@@ -152,6 +156,7 @@
 import router from '@/router'
 import { te } from 'date-fns/locale/te'
 import { defineProps, defineEmits } from 'vue'
+import ComingSoonBadge from '@/components/ComingSoonBadge.vue'
 
 interface Space {
   bannerIntro?: {
@@ -161,6 +166,8 @@ interface Space {
     url: string
   }
   enrolled: boolean
+  comingSoon?: boolean
+  comingSoonDate?: string | null
   hideContent?: boolean
   free?: boolean
   name: string

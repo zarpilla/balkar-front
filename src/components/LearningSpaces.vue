@@ -7,6 +7,7 @@ import Profile from '@/components/account/Profile.vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import { getApiBase } from '@/utils/config'
+import ComingSoonBadge from '@/components/ComingSoonBadge.vue'
 
 const props = defineProps<{
   state: string
@@ -33,7 +34,12 @@ const mySpaces = computed(() => {
 })
 
 const otherSpaces = computed(() => {
-  return spaces.value.filter((space: any) => space.enrolled === false)
+  return spaces.value.filter((space: any) => space.enrolled === false && !space.comingSoon)
+})
+
+// Announced courses not open yet (learning space option comingSoon)
+const comingSoonSpaces = computed(() => {
+  return spaces.value.filter((space: any) => space.enrolled === false && space.comingSoon)
 })
 
 const base = getApiBase()
@@ -59,7 +65,7 @@ const base = getApiBase()
           </div>
         </div>
 
-        <div class="col-12 col-md-4 space" v-if="otherSpaces.length === 0">
+        <div class="col-12 col-md-4 space" v-if="otherSpaces.length === 0 && comingSoonSpaces.length === 0">
           <div class="mt-5 banner-coming-soon">
             <div class="coming-name">
               {{ $t('coming-soon') }}
@@ -90,6 +96,26 @@ const base = getApiBase()
             <div class="coming-name">
               {{ $t('coming-soon') }}
             </div>
+          </div>
+        </div>
+      </div>
+      <h1 v-if="comingSoonSpaces.length > 0" class="mt-5 mb-4 h1-40">
+        {{ $t('coming-soon-section') }}
+      </h1>
+      <div class="row" v-if="comingSoonSpaces.length > 0">
+        <div v-for="space in comingSoonSpaces" :key="space.id" class="col-12 col-md-4 space">
+          <div v-if="space.bannerOther && space.bannerOther.url" class="mt-5 banner-other">
+            <div class="overlay"></div>
+            <RouterLink :to="`/space/${space.uid}/about`" class="z">
+              <img :src="base + space.bannerOther.url" class="w-100" />
+            </RouterLink>
+          </div>
+          <div class="banner-name mb-4" :class="{ 'mt-5': !(space.bannerOther && space.bannerOther.url) }">
+            <RouterLink :to="`/space/${space.uid}/about`" class="z">
+              <ComingSoonBadge :date="space.comingSoonDate" />
+              <div class="name zms-3">{{ space.name }}</div>
+              <div class="name-more zms-3">{{ space.nameMore }}</div>
+            </RouterLink>
           </div>
         </div>
       </div>
