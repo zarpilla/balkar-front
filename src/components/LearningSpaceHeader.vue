@@ -24,6 +24,9 @@
             <RouterLink :to="`/space/${uid}/forum`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'community' }" v-if="space.forum">
               {{ $t('community') }}
             </RouterLink>
+            <RouterLink :to="`/space/${uid}/calendar`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'calendar' }" v-if="space.showCalendar">
+              {{ $t('calendar') }}
+            </RouterLink>
             <RouterLink :to="`/space/${uid}/certificate`" class="d-flex me-1 me-md-4" :class="{ active: selected === 'certificate' }" v-if="space.certificate && showContent(space)">
               {{ $t('certificate') }}
             </RouterLink>
@@ -53,13 +56,14 @@ interface Space {
   hideContent?: boolean
   hideProgress?: boolean
   hideBookmarks?: boolean
+  showCalendar?: boolean
 }
 
 interface Props {
   space: Space
   uid: string
   authenticated: boolean
-  selected: 'space' | 'progress' | 'bookmarks' | 'community' | 'certificate' | 'admin'
+  selected: 'space' | 'progress' | 'bookmarks' | 'community' | 'calendar' | 'certificate' | 'admin'
 }
 
 defineProps<Props>()

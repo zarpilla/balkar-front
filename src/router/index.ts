@@ -136,6 +136,12 @@ const router = createRouter({
       component: () => import('../views/CertificateView.vue')
     },
     {
+      path: '/space/:uid/calendar',
+      name: 'calendar',
+      meta: { requiresAuth: true },
+      component: () => import('../views/CalendarView.vue')
+    },
+    {
       path: '/space/:uid/forum',
       name: 'forum',
       meta: { requiresAuth: true },
