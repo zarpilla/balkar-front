@@ -41,20 +41,6 @@ if (localStorage.getItem('locale')) {
     locale.value = storedLocale
   }
 }
-
-const readQueryStringParameter = (name: string) => {
-  const urlParams = new URLSearchParams(window.location.search)
-  return urlParams.get(name)
-}
-
-if (readQueryStringParameter('locale')) {
-  const localeQs = readQueryStringParameter('locale')
-  if (localeQs) {
-    locale.value = localeQs
-    localStorage.setItem('locale', localeQs)
-    window.location
-  }
-}
 </script>
 
 <template>

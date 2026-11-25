@@ -24,8 +24,20 @@ app.use(pinia)
 
 // Site branding (name, theme, default locale) is loaded before anything else.
 loadSiteConfig().then(() => {
-  // Get current locale from localStorage, else the site's default locale, else 'en'
-  const currentLocale = localStorage.getItem('locale') || siteConfig.defaultLocale || 'en'
+  // A ?locale= / ?lang= / ?language= query param (e.g. /?language=ca) forces the
+  // language and is remembered like a manual switch. It's validated against the
+  // available locales below and then stripped from the URL.
+  const url = new URL(window.location.href)
+  const LOCALE_PARAMS = ['locale', 'lang', 'language']
+  const queryLocale = LOCALE_PARAMS.map((p) => url.searchParams.get(p)).find(Boolean)?.toLowerCase()
+  if (LOCALE_PARAMS.some((p) => url.searchParams.has(p))) {
+    LOCALE_PARAMS.forEach((p) => url.searchParams.delete(p))
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+  }
+
+  // Query param, else localStorage, else the site's default locale, else 'en'
+  let currentLocale =
+    queryLocale || localStorage.getItem('locale') || siteConfig.defaultLocale || 'en'
 
   // Create i18n instance
   const i18n = createI18n({
@@ -47,6 +59,15 @@ loadSiteConfig().then(() => {
       // Store locale data in Pinia store
       const localeStore = useLocaleStore()
       localeStore.setAvailableLocales(localeData)
+
+      // Ignore unknown locales (bad query param or stale localStorage)
+      if (!availableLocales.includes(currentLocale)) {
+        const fallback = siteConfig.defaultLocale || 'en'
+        currentLocale = availableLocales.includes(fallback) ? fallback : 'en'
+        i18n.global.locale.value = currentLocale
+      } else if (queryLocale) {
+        localStorage.setItem('locale', currentLocale)
+      }
 
       // availableLocales is used by vue-i18n and the language switcher
 
