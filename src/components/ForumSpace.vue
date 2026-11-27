@@ -17,11 +17,13 @@ import LearningSpaceHeader from '@/components/LearningSpaceHeader.vue'
 import LearningSpaceBanner from '@/components/LearningSpaceBanner.vue'
 import LearningSpaceTheme from '@/components/LearningSpaceTheme.vue'
 import AvatarImage from '@/components/AvatarImage.vue'
+import SpaceContent from '@/components/SpaceContent.vue'
 import { getApiBase } from '@/utils/config'
 
 const authStore = useAuthStore()
 
 const locale = useI18n().locale
+const { t } = useI18n()
 
 const props = defineProps<{
   uid: string
@@ -30,6 +32,7 @@ const props = defineProps<{
 const router = useRouter()
 const channelId = ref(router.currentRoute.value.params.channelId as string)
 const userId = ref(router.currentRoute.value.params.userId as string)
+const threadId = ref(router.currentRoute.value.params.threadId as string)
 
 const showChildrenMessages = ref(false)
 const showChildrenMessagesParent = ref(null)
@@ -42,6 +45,8 @@ const forum = ref<any>(null)
 const forumBackground = ref<any>(null)
 const messagesPerChannelHome = 5
 const messagesPerChannelChannel = 8
+// Channels with a landing page list their threads in the side menu
+const threadsPerLandingChannel = 100
 
 const start = ref<number>(0)
 
@@ -78,7 +83,12 @@ const load = async () => {
         channel.messages = []
       }
 
-      if (channel.id.toString() === channelId.value) {
+      if (channel.landingPage && channelId.value && channel.uid.toString() === channelId.value.toString()) {
+        const { data: messages } = await Api.channels.messages(channel.uid, threadsPerLandingChannel, 0)
+        if (messages && messages.data) {
+          channel.messages = messages.data
+        }
+      } else if (channel.id.toString() === channelId.value) {
         const { data: messages } = await Api.channels.messages(
           channel.uid,
           messagesPerChannelChannel,
@@ -151,7 +161,77 @@ const loadChannel = async (uid: string) => {
   }
 }
 
-load()
+// --- Channels with a landing page (channel option landingPage) ---
+const selectedChannel = computed(() => {
+  if (!channelId.value || !forum.value?.channels) return null
+  return (
+    forum.value.channels.find((c: any) => c.uid?.toString() === channelId.value.toString()) || null
+  )
+})
+const landingMode = computed(() => !!selectedChannel.value?.landingPage)
+
+const thread = ref<any>(null)
+const threadMissing = ref(false)
+
+const loadThread = async () => {
+  if (!threadId.value || !landingMode.value) {
+    thread.value = null
+    threadMissing.value = false
+    return
+  }
+  try {
+    const { data } = await Api.messages.getChildren(threadId.value)
+    const message = data?.data
+    if (
+      !message?.id ||
+      message.parentId ||
+      message.channelUid?.toString() !== channelId.value.toString()
+    ) {
+      thread.value = null
+      threadMissing.value = true
+      return
+    }
+    // Replies and edits are posted to the channel of the current language
+    message.channelId = selectedChannel.value.id
+    message.children.forEach((child: any) => (child.channelId = selectedChannel.value.id))
+    thread.value = message
+    threadMissing.value = false
+  } catch (e) {
+    thread.value = null
+    threadMissing.value = true
+  }
+}
+
+// Menu label of a thread: the start of its first message
+const threadTitle = (message: any) => {
+  if (message.text) {
+    const plain = replaceMentionValues(message.text, ({ name }: any) => `@${name}`)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (plain) return plain.length > 70 ? `${plain.slice(0, 70).trimEnd()}…` : plain
+  }
+  return message.file?.name || t('channel-thread-file')
+}
+
+const threadPath = (channel: any, message: any) =>
+  `/space/${props.uid}/forum/channel/${channel.uid}/thread/${message.id}`
+
+const openNewThread = (message: any) => {
+  if (message?.id && selectedChannel.value) {
+    router.push(threadPath(selectedChannel.value, message))
+  } else {
+    load()
+  }
+}
+
+const threadReplied = async () => {
+  await loadThread()
+  await load()
+}
+
+load().then(loadThread)
 
 const base = getApiBase()
 
@@ -164,6 +244,7 @@ watch(
   async () => {
     channelId.value = router.currentRoute.value.params.channelId as string
     userId.value = router.currentRoute.value.params.userId as string
+    threadId.value = router.currentRoute.value.params.threadId as string
 
     start.value = 0
     if (channelId.value) {
@@ -179,6 +260,7 @@ watch(
     }
 
     await load()
+    await loadThread()
     //await fetchUnreadCounts()
   }
 )
@@ -433,7 +515,7 @@ onMounted(() => {
     if (scrollPosition >= documentHeight) {
       // Scroll is at the end of the page
       console.log('Scroll is at the end of the page')
-      if (channelId.value) {
+      if (channelId.value && !landingMode.value) {
         await awaitUntilLoaded()
         start.value = start.value + messagesPerChannelChannel
         messagesPerChannel.value = start.value + messagesPerChannelChannel
@@ -507,6 +589,14 @@ const deleteMessage = async (message: any) => {
       }
     }
   }
+
+  if (thread.value) {
+    if (thread.value.id === message.id) {
+      router.push(`/space/${props.uid}/forum/channel/${channelId.value}`)
+    } else {
+      await loadThread()
+    }
+  }
 }
 
 const editMessageModal = ref<Modal | null>(null)
@@ -543,6 +633,8 @@ const loadAfterEdit = async (message: any) => {
     (showChildrenMessagesParent.value as any).id === message.id
   ) {
     ;(showChildrenMessagesParent.value as any).text = message.text
+  } else if (thread.value) {
+    await loadThread()
   } else {
     const index = forum.value.channels
       .find((channel: any) => channel.id.toString() === message.channel.toString())
@@ -597,6 +689,27 @@ const loadAfterEdit = async (message: any) => {
                   />
                 </svg>
               </RouterLink>
+              <nav
+                v-if="channel.landingPage && channelId && channel.uid.toString() === channelId.toString()"
+                class="channel-threads mb-3"
+                :aria-label="$t('channel-threads')"
+              >
+                <div v-if="!channel.messages.length" class="channel-thread-empty">
+                  {{ $t('channel-no-threads') }}
+                </div>
+                <RouterLink
+                  v-for="message in channel.messages"
+                  :key="message.id"
+                  :to="threadPath(channel, message)"
+                  class="channel-thread d-flex justify-content-between"
+                  :class="{ 'channel-thread-selected': threadId && message.id.toString() === threadId.toString() }"
+                >
+                  <span class="channel-thread-title">{{ threadTitle(message) }}</span>
+                  <span v-if="message.children?.length" class="channel-thread-count ms-2">
+                    {{ message.children.length }}
+                  </span>
+                </RouterLink>
+              </nav>
             </div>
             <div v-if="forum.canCreateChannels" class="mb-4">
               <button
@@ -678,7 +791,70 @@ const loadAfterEdit = async (message: any) => {
           </div>
         </div>
 
-        <div class="col-12 col-md-8 mt-3" v-if="channelId">
+        <div class="col-12 col-md-8 mt-3" v-if="channelId && landingMode">
+          <template v-if="!threadId">
+            <h2 class="channel-landing-title mb-4">{{ selectedChannel.name }}</h2>
+            <SpaceContent
+              v-if="selectedChannel.landingContent?.length"
+              class="mb-5"
+              :content="selectedChannel.landingContent"
+              title-as="h3"
+              :space-title="space.name"
+              :space-sub-title="selectedChannel.name"
+            />
+            <h3 class="channel-new-thread mb-3">{{ $t('channel-new-thread') }}</h3>
+            <CommentInput
+              :channel="selectedChannel.id"
+              :parent="0"
+              @post="openNewThread"
+              :placeholder="$t('channel-new-thread-placeholder')"
+              class="mb-3"
+              :users="forum.users"
+            />
+          </template>
+          <template v-else>
+            <RouterLink
+              :to="`/space/${uid}/forum/channel/${selectedChannel.uid}`"
+              class="forum-link forum-link-individual mb-4"
+            >
+              ← {{ selectedChannel.name }}
+            </RouterLink>
+            <div v-if="threadMissing" class="mt-2 pb-5">{{ $t('channel-thread-not-found') }}</div>
+            <div v-else-if="thread && thread.id.toString() === threadId.toString()">
+              <forum-message
+                :message="thread"
+                :channel="thread.channelId"
+                @post="threadReplied"
+                @edit="editMessage"
+                @delete="deleteMessage"
+                :detail="true"
+                :first="false"
+              />
+              <div class="channel-thread-replies">
+                <div v-for="message in thread.children" :key="message.id" class="mt-4">
+                  <forum-message
+                    :message="message"
+                    :channel="thread.channelId"
+                    @post="threadReplied"
+                    @edit="editMessage"
+                    @delete="deleteMessage"
+                    :detail="true"
+                    :first="false"
+                  />
+                </div>
+              </div>
+              <CommentInput
+                class="mt-4"
+                :channel="thread.channelId"
+                :parent="thread.id"
+                @post="threadReplied"
+                :placeholder="$t('enviar-una-resposta')"
+                :users="forum.users"
+              />
+            </div>
+          </template>
+        </div>
+        <div class="col-12 col-md-8 mt-3" v-else-if="channelId">
           <div v-for="channel in forum.channels" :key="channel.uid">
             <div
               class="bg-white zmt-5"
@@ -1035,5 +1211,59 @@ h3 {
 }
 .forum-link-individual {
   border: 0;
+}
+.channel-threads {
+  margin-top: -8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--theme-primary, #44b08e);
+}
+.channel-thread {
+  font-family: Inter;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--neutral-black, #000000);
+  text-decoration: none;
+  padding: 8px 0;
+  gap: 0.5rem;
+}
+.channel-thread:hover .channel-thread-title {
+  text-decoration: underline;
+}
+.channel-thread-selected {
+  font-weight: 700;
+  color: var(--theme-primary, #44b08e);
+}
+.channel-thread-count {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 11px;
+  background: var(--secondary-100, #edeef3);
+  color: var(--neutral-black, #000000);
+}
+.channel-thread-empty {
+  font-family: Inter;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--Dark-grey, #797979);
+  padding: 8px 0;
+}
+.channel-landing-title {
+  font-family: Inter;
+  font-size: 26px;
+  font-weight: 700;
+}
+.channel-thread-replies {
+  margin-left: 72px;
+}
+@media (max-width: 767px) {
+  .channel-thread-replies {
+    margin-left: 24px;
+  }
 }
 </style>

@@ -154,6 +154,13 @@ const router = createRouter({
       component: () => import('../views/ForumView.vue')
     },
     {
+      // A thread of a channel with a landing page (channel option landingPage)
+      path: '/space/:uid/forum/channel/:channelId/thread/:threadId',
+      name: 'forum-channel-thread',
+      meta: { requiresAuth: true },
+      component: () => import('../views/ForumView.vue')
+    },
+    {
       path: '/space/:uid/forum/user/:userId',
       name: 'forum-channel-user',
       meta: { requiresAuth: true },
