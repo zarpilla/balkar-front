@@ -3,7 +3,7 @@ import { Api } from '@/service/api'
 import { ref, watch, computed, onMounted } from 'vue'
 import VueMarkdown from 'vue-markdown-render'
 import { useRouter } from 'vue-router'
-import { spaceHome } from '@/utils/space-sections'
+import { showProgress, spaceHome } from '@/utils/space-sections'
 import CustomToast from '@/components/CustomToast.vue'
 
 import { useAuthStore } from '@/stores/auth'
@@ -277,6 +277,9 @@ const onQuizCompleted = (payload: {
     totalQuestions: payload.totalQuestions
   }
 }
+
+// With progress hidden and no certificate, marking pages as completed has no use for the learner.
+const showCompleteButtons = computed(() => showProgress(space.value) || !!space.value?.certificate)
 
 const canMarkAsCompleted = computed(() => {
   // Check if current content has any quizzes
@@ -784,7 +787,7 @@ const selectedLesson = computed(() => {
                             class="btn btn-primary-outlined"
                             @click="complete()"
                             v-if="
-                              !unit.completed && unit.lessons.length === 0 && canMarkAsCompleted && module.moduleType !== 'Monitoring'
+                              showCompleteButtons && !unit.completed && unit.lessons.length === 0 && canMarkAsCompleted && module.moduleType !== 'Monitoring'
                             "
                           >
                             <svg
@@ -815,7 +818,7 @@ const selectedLesson = computed(() => {
                             {{ $t('mark-as-completed') }}
                           </button>
                           <button
-                            v-if="unit.completed && unit.lessons.length === 0 && module.moduleType !== 'Monitoring'"
+                            v-if="showCompleteButtons && unit.completed && unit.lessons.length === 0 && module.moduleType !== 'Monitoring'"
                             class="btn btn-primary btn-primary-hover-green"
                             @click="notcomplete()"
                           >
@@ -911,7 +914,7 @@ const selectedLesson = computed(() => {
 
                           <!-- Quiz completion message for lessons -->
                           <div
-                            v-if="!lesson.completed && !canMarkAsCompleted"
+                            v-if="showCompleteButtons && !lesson.completed && !canMarkAsCompleted"
                             class="alert alert-info mt-3"
                           >
                             <span class="fw-bold">{{ $t('quiz-required') }}</span>
@@ -965,7 +968,7 @@ const selectedLesson = computed(() => {
                             </RouterLink>
 
                             <button
-                              v-if="!lesson.completed && canMarkAsCompleted"
+                              v-if="showCompleteButtons && !lesson.completed && canMarkAsCompleted"
                               class="btn btn-primary-outlined"
                               @click="complete()"
                             >
@@ -997,7 +1000,7 @@ const selectedLesson = computed(() => {
                               {{ $t('mark-as-completed') }}
                             </button>
                             <button
-                              v-if="lesson.completed"
+                              v-if="showCompleteButtons && lesson.completed"
                               class="btn btn-primary btn-primary-hover-green"
                               @click="notcomplete()"
                             >
