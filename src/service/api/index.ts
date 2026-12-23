@@ -16,6 +16,7 @@ import { userChannelReads } from './user-channel-reads'
 import { certificates } from './certificates'
 import { quizAttempts } from './quiz-attempts'
 import { events } from './events'
+import { site } from './site'
 
 export const Api = {
   learningSpaces,
@@ -35,5 +36,6 @@ export const Api = {
   userChannelReads,
   certificates,
   quizAttempts,
-  events
+  events,
+  site
 }
